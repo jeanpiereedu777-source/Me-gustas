@@ -1,0 +1,194 @@
+<!doctype cotml>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>te kierooooo mariaaaa:3</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#galaxy-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;
+background:rgba(20,15,35,.25);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:8px;
+backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial}
+.hud button{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#fff}
+.hud input[type=file]{display:none}
+.pill{position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;
+background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;font:12px system-ui}
+.error{position:fixed;inset:auto 10px 70px 10px;background:#260015;color:#ffd9f7;border:1px solid #ff8ae5;border-radius:10px;padding:10px;font:12px system-ui;display:none}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+<canvas id="galaxy-canvas"></canvas>
+<div class="pill">Arrastra • Pinch/rueda • Doble toque: efecto</div>
+<div id="err" class="error"></div>
+<div class="hud">
+<button id="playBtn">⏸︎</button>
+<span style="font-size:12px;opacity:.9">Canción en reproducción automática 🎶</span>
+</div>
+
+<!-- AUDIO AUTOMÁTICO EN BUCLE -->
+<audio id="audio" autoplay loop muted>
+  <source id="songSrc" src="Can't Help Falling in Love.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const CONFIG = {
+  phrases: [
+    'Te quiero mariaa ❤️','Me encantas M','Eres la mejorrr ✨','Tu sonrrisa me atrapa ❤️','Guapa 😍','Mi cielo 🌌','Eres mi todo ✨',
+    'Siempre me pones nerviosooo ♾️','Gracias por hacerme felizzz 🙏','Te quiero muchoooo 🥰','Me facinasssss 💫','Te aprecio muchooo',
+    'Amo tu voz 🎶','Anhelo tu sonrisa 😊','Reinota 👑','Ricotta 🧀','hermosaaaaaa',
+    'Bellaaaa','Diosaaaa 💖','ola preciosa ✨','¿Por qué tan lindaaa? 🤭','Te extrañoooo:C',
+    'Te pienso todos los diass','Amo tus ojitos 👀','Divina obra de arte','Quiero que seas tú<3','su roblooo?'
+  ]
+};
+
+// ==== AUDIO ====
+const audio = document.getElementById('audio');
+const playBtn = document.getElementById('playBtn');
+
+// Activa sonido al primer clic o toque
+document.addEventListener('click', () => {
+  if (audio.muted) {
+    audio.muted = false;
+    audio.play().catch(()=>{});
+  }
+}, { once: true });
+
+// Botón para pausar/reproducir manualmente
+playBtn.onclick = async () => {
+  try { 
+    if (audio.paused) { 
+      await audio.play(); 
+      playBtn.textContent='⏸︎'; 
+    } else { 
+      audio.pause(); 
+      playBtn.textContent='▶︎ '; 
+    }
+  } catch(e){ console.log(e); }
+};
+
+// ==== GALAXIA ====
+const canvas = document.getElementById('galaxy-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+renderer.setSize(window.innerWidth, window.innerHeight);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 2000);
+camera.position.set(0,26,110);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enableRotate = true;
+controls.enableZoom = true;
+controls.enablePan = true;
+
+// Fondo de estrellas brillantes
+const starGeo = new THREE.BufferGeometry();
+const starCount = 4000;
+const positions = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  const r = 700 * Math.random();
+  const theta = Math.random() * 2 * Math.PI;
+  const phi = Math.acos(2 * Math.random() - 1);
+  positions[i*3] = r * Math.sin(phi) * Math.cos(theta);
+  positions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+  positions[i*3+2] = r * Math.cos(phi);
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+function createStarTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.3, 'rgba(255,200,255,0.8)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+
+const starMat = new THREE.PointsMaterial({
+  map: createStarTexture(),
+  size: 1.4,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// Frases flotantes
+const galaxy = new THREE.Group(); 
+scene.add(galaxy);
+for (let i = 0; i < CONFIG.phrases.length * 6; i++) {
+  const text = CONFIG.phrases[i % CONFIG.phrases.length];
+  const c = document.createElement('canvas'); 
+  c.width = 512; 
+  c.height = 64;
+  const g = c.getContext('2d');
+  g.font = 'bold 38px Arial';
+  g.textAlign = 'center';
+  g.shadowColor = '#ff66cc';
+  g.shadowBlur = 20;
+  g.fillStyle = '#fff0ff';
+  g.fillText(text, 256, 48);
+  const tex = new THREE.CanvasTexture(c);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  const angle = i / 50 * Math.PI * 2;
+  const dist = 55 + Math.random() * 35;
+  spr.position.set(Math.cos(angle)*dist, (Math.random()-0.5)*20, Math.sin(angle)*dist);
+  spr.scale.set(18,4,1);
+  galaxy.add(spr);
+}
+
+// Agujero negro rosa
+const coreMat = new THREE.MeshBasicMaterial({
+  color: 0xff77cc,
+  transparent: true,
+  opacity: 0.9
+});
+
+
+const core = new THREE.Mesh(new THREE.SphereGeometry(12,64,64), coreMat);
+core.scale.set(1,1,1);
+scene.add(core);
+const halo = new THREE.Mesh(
+  new THREE.SphereGeometry(14.5, 64, 64),
+  new THREE.MeshBasicMaterial({
+    color: 0xff99dd,
+    transparent: true,
+    opacity: 0.18,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  })
+);
+scene.add(halo);
+
+
+// Luz ambiental para dar brillo
+const ambient = new THREE.AmbientLight(0xffaadd, 1.5);
+scene.add(ambient);
+
+// Animación
+function animate() {
+  requestAnimationFrame(animate);
+  galaxy.rotation.y += 0.0015;
+  stars.rotation.y += 0.0003;
+  controls.update();
+  renderer.render(scene, camera);
+  const t = performance.now() * 0.002;
+const pulse = 1 + Math.sin(t) * 0.04;
+core.scale.set(pulse, pulse, pulse);
+
+halo.scale.setScalar(1 + Math.sin(t) * 0.03);
+
+}
+animate();
+</script>
+</body>
+</html>
