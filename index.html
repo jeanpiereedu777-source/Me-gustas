@@ -1,4 +1,4 @@
-<!doctype cotml>
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -24,13 +24,13 @@ background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#f
 <div class="pill">Arrastra • Pinch/rueda • Doble toque: efecto</div>
 <div id="err" class="error"></div>
 <div class="hud">
-<button id="playBtn">⏸︎</button>
+<<button id="playBtn">▶︎</button>
 <span style="font-size:12px;opacity:.9">Canción en reproducción automática 🎶</span>
 </div>
 
 <!-- AUDIO AUTOMÁTICO EN BUCLE -->
 <audio id="audio" autoplay loop muted>
-  <source id="songSrc" src="Can't Help Falling in Love.mp3" type="audio/mpeg">
+ <source src="love.mp3" type="audio/mpeg">
 </audio>
 
 <script>
@@ -191,4 +191,5 @@ halo.scale.setScalar(1 + Math.sin(t) * 0.03);
 animate();
 </script>
 </body>
+
 </html>
